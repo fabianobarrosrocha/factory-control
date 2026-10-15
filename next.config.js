@@ -14,6 +14,11 @@
 /** @type {import("next").NextConfig} */
 module.exports = {
   output: "standalone",
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "8mb" // upload de imagens da loja online via server action
+    }
+  },
   eslint: {
     ignoreDuringBuilds: true
   },

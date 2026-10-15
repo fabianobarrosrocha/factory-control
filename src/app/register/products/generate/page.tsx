@@ -28,6 +28,7 @@ import { Status } from "@/types/common.types";
 import { PRODUCT_TYPE_LABELS, ProductType } from "@/types/product.types";
 import { formProductGenerateSchema } from "@/schemas/FormSchemas";
 import { productGenerateDefaultValues } from "@/schemas/DefaultValuesForm";
+import { replaceEnumValuesWithIndexes } from "@/services/formatInputs";
 
 type FormValues = {
   type: ProductType;
@@ -87,10 +88,13 @@ export default function GenerateVariantsPage() {
   async function onSubmit(values: FormValues) {
     setIsSubmitting(true);
     try {
-      const payload = {
-        ...values,
-        mold_ids: values.type === "bojo" ? values.mold_ids : undefined
-      };
+      const payload = replaceEnumValuesWithIndexes(
+        {
+          ...values,
+          mold_ids: values.type === "bojo" ? values.mold_ids : undefined
+        },
+        [Status]
+      );
       const resp = await axios.post("/api/products/generate", payload);
       const summary = resp.data?.summary ?? { created: 0, skipped: 0 };
       toast({

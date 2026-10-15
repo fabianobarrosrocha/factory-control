@@ -353,6 +353,7 @@ export const formOrderSchema = z.object({
   final_price: z.number({ coerce: true }).min(0),
   discount: z.number({ coerce: true }).optional().default(0),
   date: z.date({ required_error: "Informe a data." }),
+  status: z.number({ coerce: true }).int().min(1).max(5).default(1),
   customer_id: z.number({ coerce: true }).positive({
     message: "Informe o Id do cliente."
   }),

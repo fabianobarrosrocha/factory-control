@@ -4,7 +4,6 @@ import { z } from "zod";
 import { signIn } from "@/auth";
 import { AuthError } from "next-auth";
 import { signInFormSchema } from "@/schemas/FormSchemas";
-import { DEFAULT_LOGIN_REDIRECT } from "@/routes";
 
 export const login = async (values: z.infer<typeof signInFormSchema>) => {
   const validateFields = signInFormSchema.safeParse(values);
@@ -13,11 +12,14 @@ export const login = async (values: z.infer<typeof signInFormSchema>) => {
   }
   const { email, password } = validateFields.data;
   try {
+    // redirect: false — o client faz um full page load após o sucesso,
+    // para o SessionProvider remontar já com a sessão nova.
     await signIn("credentials", {
       email,
       password,
-      redirectTo: DEFAULT_LOGIN_REDIRECT
+      redirect: false
     });
+    return { success: true };
   } catch (err) {
     if (err instanceof AuthError) {
       switch (err.type) {

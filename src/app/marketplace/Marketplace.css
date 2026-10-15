@@ -1,0 +1,14 @@
+.page-layout {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+}
+
+.aside-layout {
+  flex-shrink: 0;
+}
+
+.main-layout {
+  flex: 1;
+  overflow-y: auto;
+}

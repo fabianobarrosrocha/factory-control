@@ -10,18 +10,23 @@ const providers: Provider[] = [
     async authorize(credentials) {
       const { email, password } = await signInFormSchema.parseAsync(credentials);
       try {
-        const user = await axios.post("http://localhost:3001/api/v1/authentication/login", {
-          email: email,
-          password: password
-        });
+        const user = await axios.post(
+          `${process.env.CORE_API_URL ?? "http://localhost:3001/api/v1"}/authentication/login`,
+          {
+            email: email,
+            password: password
+          }
+        );
         if (user) {
-          console.log(user.data.user);
-          return { ...user.data.user, id: user.data.user.id.toString(), accessToken: user.data.token };
+          return {
+            ...user.data.user,
+            id: user.data.user.id.toString(),
+            accessToken: user.data.token
+          };
         } else {
           return null;
         }
-      } catch (e) {
-        console.log(e);
+      } catch {
         throw new Error("something went wrong");
       }
     }
@@ -29,7 +34,7 @@ const providers: Provider[] = [
 ];
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: "jwttoken",
+  secret: process.env.AUTH_SECRET,
   session: {
     strategy: "jwt",
     maxAge: 24 * 60 * 60 // 24 hours

@@ -100,6 +100,7 @@ export const orderDefaultValues = {
   final_price: 0,
   discount: 0,
   date: new Date(),
+  status: 1,
   customer_id: "",
   products: []
 };

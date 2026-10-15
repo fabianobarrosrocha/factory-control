@@ -118,7 +118,7 @@ function DynamicTable<T extends DataRow>({ columns, data, isLoadingSpinner, filt
       <TableRow
         key={row.id}
         data-state={row.getIsSelected() && "selected"}
-        className={`${row.getValue("status") === "Suspenso" ? "bg-red-100" : ""} ${onRowClick ? "cursor-pointer hover:bg-muted/50" : ""}`}
+        className={`${(row.original as { status?: unknown })?.status === "Suspenso" ? "bg-red-100" : ""} ${onRowClick ? "cursor-pointer hover:bg-muted/50" : ""}`}
         onClick={() => onRowClick && onRowClick(row.original, index)}
       >
         {row.getVisibleCells().map((cell) => (

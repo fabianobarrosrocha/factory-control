@@ -10,8 +10,8 @@ const handler = async (req: NextRequest) => {
     Authorization: `Bearer ${session?.user.accessToken}`
   };
 
-  let url = req.nextUrl.href.replace(req.nextUrl.origin, "http://localhost:3001");
-  url = url.replace("api", "api/v1");
+  const base = (process.env.CORE_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
+  const url = `${base}${req.nextUrl.pathname.slice("/api".length)}${req.nextUrl.search}`;
 
   switch (req.method) {
     case "GET":

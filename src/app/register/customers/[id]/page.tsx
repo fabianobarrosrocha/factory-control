@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import VMasker from "vanilla-masker";
 import Aside from "@/components/Aside";
 import Header from "@/components/Header";
+import CustomerFinancePanel from "@/components/customer-finance/CustomerFinancePanel";
 import { MoreVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import DataList from "@/components/DataList";
@@ -206,6 +207,7 @@ export default function Page({ params }: { params: { id: string } }) {
                   </div>
                 </CardFooter>
               </Card>
+              <CustomerFinancePanel customerId={customer.id} />
             </div>
           )}
         </div>

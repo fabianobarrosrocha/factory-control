@@ -428,7 +428,28 @@ export const Create: React.FC<ModalEditProps> = ({ nameModal, typeRegister, rowD
 
   async function onSubmit(data: FormData) {
     const enumsToReplace = typeRegister === "SalesForecast" ? [] : [Classification, Status];
-    const formattedData = formatObject(data as any, enumsToReplace as any);
+    const formatted = formatObject(data as any, enumsToReplace as any);
+    // O POST /orders (yup createOrderSchema) espera { order: {...}, products: [{id,...}] }.
+    const formattedData =
+      typeRegister === "Order"
+        ? {
+            order: {
+              final_price: formatted.final_price,
+              discount: formatted.discount,
+              date: formatted.date,
+              status: formatted.status,
+              customer_id: formatted.customer_id
+            },
+            products: (Array.isArray(formatted.products) ? formatted.products : [])
+              .filter((it: any) => Number(it?.product_id) > 0)
+              .map((it: any) => ({
+                id: it.product_id,
+                quantity: it.quantity,
+                unit_price: it.unit_price,
+                registered_price: it.registered_price ?? undefined
+              }))
+          }
+        : formatted;
     setIsLoading(true);
     try {
       await axios.post(`/api/${apiCallByType}`, formattedData);
@@ -464,7 +485,7 @@ export const Create: React.FC<ModalEditProps> = ({ nameModal, typeRegister, rowD
             <DialogHeader>
               <DialogTitle>{`${verbs.progressive} ${nameModal}`}</DialogTitle>
             </DialogHeader>
-            <div className="pt-4 grid grid-cols-3 gap-4">{formFields1}</div>
+            <div className="pt-4 pb-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[calc(100dvh-11rem)] overflow-y-auto">{formFields1}</div>
             <DialogFooter className="absolute bottom-0 right-0 p-10">
               <Button type="button" variant="secondary" disabled={isLoading} onClick={handleDialogClose}>
                 Fechar

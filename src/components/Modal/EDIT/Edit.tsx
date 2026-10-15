@@ -122,6 +122,7 @@ import {
   deliveryPackagingDefaultValues
 } from "@/schemas/DefaultValuesForm";
 import { SalesForecastStatusLabel } from "@/types/sales-forecast.types";
+import { syncMarketplaceOrderFromFactory } from "@/app/receive/orders/actions";
 
 interface ModalEditProps {
   nameModal: string;
@@ -370,10 +371,11 @@ export const Edit = ({ nameModal, rowData, idRowData, typeRegister }: ModalEditP
         };
       case "Order":
         return {
-          ...defaults,
-          order_id: defaults?.order?.id,
+          final_price: defaults?.final_price ?? 0,
           discount: defaults?.discount ?? 0,
           date: defaults?.date ? new Date(defaults.date) : new Date(),
+          status: defaults?.status ?? 1,
+          customer_id: defaults?.customer_id ?? defaults?.customer?.id,
           products: Array.isArray(defaults?.products)
             ? defaults.products.map((it: any) => ({
                 product_id: it.product?.id ?? it.product_id,
@@ -604,13 +606,40 @@ export const Edit = ({ nameModal, rowData, idRowData, typeRegister }: ModalEditP
 
   async function onSubmit(data: any) {
     const enumsToReplace = typeRegister === "SalesForecast" ? [] : [Classification, Status];
-    const formattedData = {
-      id: idRowData,
-      ...formatObject(data, enumsToReplace)
-    };
+    const formatted = formatObject(data, enumsToReplace);
+    // O PATCH /orders espera { order: {...}, items: [...] } — body flat é
+    // silenciosamente ignorado pelo repository.
+    const formattedData =
+      typeRegister === "Order"
+        ? {
+            order: {
+              final_price: formatted.final_price,
+              discount: formatted.discount,
+              date: formatted.date,
+              status: formatted.status,
+              customer_id: formatted.customer_id
+            },
+            items: (Array.isArray(formatted.products) ? formatted.products : [])
+              .filter((it: any) => Number(it?.product_id) > 0)
+              .map((it: any) => ({
+                product_id: it.product_id,
+                quantity: it.quantity,
+                unit_price: it.unit_price,
+                registered_price: it.registered_price ?? null
+              }))
+          }
+        : {
+            id: idRowData,
+            ...formatted
+          };
     setIsLoading(true);
     try {
       await axios.patch(`/api/${apiCallByType}/${idRowData}`, formattedData);
+      if (typeRegister === "Order") {
+        // Espelha o status na loja online quando o pedido veio de lá (nunca lança).
+        const statusInt = (formattedData as { order?: { status?: number } }).order?.status;
+        if (statusInt) await syncMarketplaceOrderFromFactory(Number(idRowData), statusInt);
+      }
       setIsLoading(false);
       form.reset();
       setOpen(false);
@@ -641,7 +670,7 @@ export const Edit = ({ nameModal, rowData, idRowData, typeRegister }: ModalEditP
             <DialogHeader>
               <DialogTitle>Editando {nameModal}</DialogTitle>
             </DialogHeader>
-            <div className="pt-4 grid grid-cols-3 gap-4">{formFields}</div>
+            <div className="pt-4 pb-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 max-h-[calc(100dvh-11rem)] overflow-y-auto">{formFields}</div>
             <DialogFooter className="absolute bottom-0 right-0 p-10">
               <DialogClose asChild>
                 <Button type="button" variant="secondary" disabled={isLoading}>

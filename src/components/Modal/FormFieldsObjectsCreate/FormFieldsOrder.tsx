@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { UseFormReturn } from "react-hook-form";
@@ -19,6 +20,7 @@ import { OrderItem } from "@/types/order-item.types";
 import { FormLabelWithHelp } from "@/components/ui/form-label-with-help";
 import { fieldHelpTexts } from "@/config/field-help-texts";
 import { getProductFullLabel } from "@/utils/product-label";
+import { FACTORY_ORDER_STATUS } from "@/config/factory-order-status";
 
 interface FormFieldsOrderProps {
   form: UseFormReturn;
@@ -57,7 +59,12 @@ const fetchRegisteredPrice = async (
 
 export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
   const [products, setProducts] = useState<Product[]>([]);
-  const [items, setItems] = useState<OrderItem[]>([]);
+  // Inicializa direto dos defaults do form (edição chega com itens preenchidos);
+  // um useEffect de mount aqui zerava o form antes de hidratar.
+  const [items, setItems] = useState<OrderItem[]>(() => {
+    const current = form.getValues("products");
+    return Array.isArray(current) ? current : [];
+  });
 
   const customerIdValue = form.watch("customer_id");
 
@@ -72,13 +79,6 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
       }
     };
     fetchProducts();
-  }, []);
-
-  useEffect(() => {
-    const currentProducts = form.getValues("products");
-    if (currentProducts?.length) {
-      setItems(currentProducts);
-    }
   }, []);
 
   // Sync items → form
@@ -101,8 +101,13 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
     form.setValue("discount", totalDiscount, { shouldValidate: true });
   }, [items, form]);
 
-  // Quando cliente muda, refazer fetch de preço para os produtos já adicionados
+  // Quando o USUÁRIO troca o cliente, refazer fetch de preço para os produtos
+  // já adicionados. A checagem de dirty é essencial: na edição, abrir o modal
+  // não pode sobrescrever os preços históricos do pedido com o preço registrado
+  // atual (e o double-mount do React em dev burla qualquer flag de "primeira
+  // execução" via ref).
   useEffect(() => {
+    if (!form.formState.dirtyFields.customer_id) return;
     if (items.length === 0) return;
     const customerId = Number(customerIdValue) || undefined;
     let cancelled = false;
@@ -183,7 +188,7 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
         control={form.control}
         name="date"
         render={({ field }) => (
-          <FormItem className="flex flex-col justify-between">
+          <FormItem className="flex flex-col">
             <FormLabelWithHelp htmlFor="date" label="Data do Pedido" helpText={help.date} />
             <Popover>
               <PopoverTrigger asChild>
@@ -192,7 +197,7 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
                     variant={"outline"}
                     className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
                   >
-                    {field.value ? format(field.value, "PPP") : <span>Escolha uma data</span>}
+                    {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
                     <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                   </Button>
                 </FormControl>
@@ -226,7 +231,36 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
         )}
       />
 
-      <div className="col-span-3 space-y-3">
+      <FormField
+        key="status"
+        control={form.control}
+        name="status"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel htmlFor="status">Status</FormLabel>
+            <Select
+              value={field.value ? String(field.value) : "1"}
+              onValueChange={(value) => field.onChange(Number(value))}
+            >
+              <FormControl>
+                <SelectTrigger id="status">
+                  <SelectValue placeholder="Selecione o status" />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                {Object.entries(FACTORY_ORDER_STATUS).map(([value, meta]) => (
+                  <SelectItem key={value} value={value}>
+                    {meta.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <div className="col-span-full space-y-3">
         <div className="flex items-center justify-between">
           <FormLabel className="text-base">Produtos</FormLabel>
           <Button type="button" onClick={addProduct} variant="outline" size="sm">
@@ -245,8 +279,8 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
         ) : (
           <div className="space-y-2">
             {items.map((item, index) => (
-              <div key={index} className="grid grid-cols-12 items-end gap-2 border rounded-md p-3">
-                <div className="col-span-5">
+              <div key={index} className="grid grid-cols-12 items-start gap-2 border rounded-md p-3">
+                <div className="col-span-12 md:col-span-5 space-y-1">
                   <FormLabel className="text-xs">Produto</FormLabel>
                   <Select
                     value={item.product_id ? String(item.product_id) : undefined}
@@ -264,7 +298,7 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="col-span-2">
+                <div className="col-span-4 md:col-span-2 space-y-1">
                   <FormLabel className="text-xs">Qtd.</FormLabel>
                   <Input
                     type="number"
@@ -273,7 +307,7 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
                     onChange={(e) => updateProduct(index, { quantity: Number(e.target.value) || 0 })}
                   />
                 </div>
-                <div className="col-span-4">
+                <div className="col-span-6 md:col-span-4 space-y-1">
                   <FormLabel className="text-xs">Preço unitário</FormLabel>
                   <MoneyInput
                     value={item.unit_price}
@@ -287,7 +321,7 @@ export const FormFieldsOrder: React.FC<FormFieldsOrderProps> = ({ form }) => {
                     <p className="text-[11px] text-muted-foreground mt-1">Sem preço registrado para este produto.</p>
                   ) : null}
                 </div>
-                <div className="col-span-1 flex justify-end">
+                <div className="col-span-2 md:col-span-1 flex justify-end pt-6">
                   <Button type="button" variant="ghost" size="icon" onClick={() => removeProduct(index)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>

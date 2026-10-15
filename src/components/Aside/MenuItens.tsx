@@ -1,3 +1,12 @@
+export const menuItensFinanceiro = [
+  { id: 0, item: "Conta e extrato Cora", route: "/finance" },
+  { id: 1, item: "Folha de pagamentos", route: "/finance/payrolls" },
+  { id: 2, item: "Pagamentos e reembolsos", route: "/finance/payments" },
+  { id: 3, item: "Notificações financeiras", route: "/finance/notifications" },
+  { id: 4, item: "Saldos de clientes", route: "/finance/customer-balances" },
+  { id: 5, item: "Aprovações de pedidos", route: "/finance/approvals" }
+];
+
 export const menuItensCadastro = [
   {
     id: 0,
@@ -165,6 +174,19 @@ export const menuItensProducao = [
     id: 6,
     item: "Online",
     route: "/production/online"
+  }
+];
+
+export const menuItensLojaOnline = [
+  {
+    id: 0,
+    item: "Produtos da loja",
+    route: "/marketplace"
+  },
+  {
+    id: 1,
+    item: "Pedidos da loja",
+    route: "/marketplace/pedidos"
   }
 ];
 

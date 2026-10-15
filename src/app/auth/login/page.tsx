@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { login } from "../../../../actions/login";
+import { DEFAULT_LOGIN_REDIRECT } from "@/routes";
 import { Button } from "@/components/ui/button";
 import Spinner from "@/components/Spinner";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,6 +45,11 @@ const Login: React.FC = () => {
         const result = await login(values);
         if (result?.error) {
           setAuthError(result.error);
+        } else {
+          // Full page load: remonta o SessionProvider com a sessão nova
+          // (evita menu/rodapé renderizados com sessão vazia).
+          window.location.assign(DEFAULT_LOGIN_REDIRECT);
+          return;
         }
       } catch (err) {
         console.error("Login error:", err);
