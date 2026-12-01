@@ -18,7 +18,7 @@ function Page() {
         </nav>
         <main className="main-layout">
           <Header title="Ponto Online" />
-          {session.user.access_level === "administrator" ? <Admin /> : <Employee idUser={session.user.idToken} />}
+          {session.user.access_level === "administrator" ? <Admin /> : <Employee key={session.user.email} />}
         </main>
       </div>
     );

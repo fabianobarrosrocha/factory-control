@@ -14,7 +14,9 @@ const ClocksEmployee = lazy(() =>
   import("@/components/ClocksEmployee/ClocksEmployee").then((module) => ({ default: module.default }))
 );
 
-export const Employee = ({ idUser }: { idUser: string | undefined }) => {
+export const Employee = () => {
+  const [employeeId, setEmployeeId] = useState<string>();
+  const [historyError, setHistoryError] = useState(false);
   const [time, setTime] = useState(moment());
   const [workHours, setWorkHours] = useState<EmployeeWorkHour[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -32,27 +34,36 @@ export const Employee = ({ idUser }: { idUser: string | undefined }) => {
   const seconds = time.seconds();
 
   useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
     const fetchWorkHours = async () => {
-      const endDate = moment().format("YYYY-MM-DD");
-      const startDate = moment().subtract(3, "months").format("YYYY-MM-DD");
       try {
-        const response = await axios.get(`/api/employees/work-hours`, {
+        const { data } = await axios.get("/api/employees/work-hours/me", {
           params: {
-            employee_id: idUser,
-            startDate: startDate,
-            endDate: endDate
-          }
+            startDate: moment().subtract(3, "months").format("YYYY-MM-DD"),
+            endDate: moment().format("YYYY-MM-DD")
+          },
+          signal: controller.signal
         });
-        setWorkHours(response.data);
-      } catch (error) {
-        console.error("Error fetching work hours:", error);
+        setEmployeeId(String(data.employeeId));
+        setWorkHours(data.hours.slice().reverse());
+        setHistoryError(false);
+      } catch {
+        if (!controller.signal.aborted) setHistoryError(true);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+          timer = setTimeout(fetchWorkHours, 10000);
+        }
       }
     };
 
     fetchWorkHours();
-  }, [idUser]);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, []);
 
   async function timeClick() {
     await axios.post("/api/employees/work-hours", {});
@@ -61,7 +72,7 @@ export const Employee = ({ idUser }: { idUser: string | undefined }) => {
     <>
       {isLoading && (
         <div className="fullscreen-spinner">
-          <Spinner visible={true} color="default" message="Loading Page..."/>
+          <Spinner visible={true} color="default" message="Loading Page..." />
         </div>
       )}
       <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
@@ -74,11 +85,12 @@ export const Employee = ({ idUser }: { idUser: string | undefined }) => {
             </CardHeader>
             <CardContent>
               <Suspense fallback={<div>Loading...</div>}>
-                <ClocksEmployee data={workHours} id={idUser} />
+                {historyError && <p role="alert">Falha ao atualizar o histórico de ponto.</p>}
+                <ClocksEmployee data={workHours} id={employeeId} />
               </Suspense>
             </CardContent>
           </Card>
-          <Card className="h-1/3" x-chunk="dashboard-01-chunk-5">
+          <Card className="self-start" x-chunk="dashboard-01-chunk-5">
             <CardHeader>
               <CardTitle>Ponto Online</CardTitle>
             </CardHeader>

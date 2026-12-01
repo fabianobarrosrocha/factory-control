@@ -3,7 +3,7 @@ import React, { useEffect, useState, memo, useCallback } from "react";
 
 import axios from "axios";
 import moment from "moment";
-import { Edit2, Plus } from "lucide-react";
+import { Edit2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -21,6 +21,7 @@ function ClocksEmployeeByDay({ dateForApi, idEmployee }: { dateForApi: string; i
   const [dataWorkedByDay, setDataWorkedByDay] = useState<EmployeeWorkHourByDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedWorkHour, setSelectedWorkHour] = useState<WorkHour | null>(null);
+  const [deletePeriod, setDeletePeriod] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isNewClockModalOpen, setIsNewClockModalOpen] = useState(false);
 
@@ -47,7 +48,8 @@ function ClocksEmployeeByDay({ dateForApi, idEmployee }: { dateForApi: string; i
     fetchData();
   }, [fetchData]);
 
-  const handleRequestAdjustment = (workHour: EmployeeWorkHourByDay) => {
+  const handleRequestAdjustment = (workHour: EmployeeWorkHourByDay, remove = false) => {
+    setDeletePeriod(remove);
     setSelectedWorkHour({
       id: workHour.id,
       clock_in: workHour.clock_in,
@@ -87,7 +89,7 @@ function ClocksEmployeeByDay({ dateForApi, idEmployee }: { dateForApi: string; i
                 <TableRow>
                   <TableHead className="text-right">Entrada</TableHead>
                   <TableHead className="text-right">Saída</TableHead>
-                  <TableHead className="text-center w-[80px]">Ação</TableHead>
+                  <TableHead className="text-center w-24">Ação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -102,13 +104,14 @@ function ClocksEmployeeByDay({ dateForApi, idEmployee }: { dateForApi: string; i
                           ? moment(workHour.clock_out).format("HH:mm:ss")
                           : "-"}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="text-center whitespace-nowrap">
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                aria-label="Solicitar ajuste"
                                 onClick={() => handleRequestAdjustment(workHour)}
                               >
                                 <Edit2 className="h-4 w-4" />
@@ -119,6 +122,10 @@ function ClocksEmployeeByDay({ dateForApi, idEmployee }: { dateForApi: string; i
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
+                        <Button variant="ghost" size="icon" aria-label="Solicitar exclusão do período"
+                          title="Solicitar exclusão do período" onClick={() => handleRequestAdjustment(workHour, true)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))
@@ -136,6 +143,7 @@ function ClocksEmployeeByDay({ dateForApi, idEmployee }: { dateForApi: string; i
       )}
 
       <AdjustmentRequestModal
+        deletePeriod={deletePeriod}
         workHour={selectedWorkHour}
         employeeId={idEmployee}
         isOpen={isModalOpen}

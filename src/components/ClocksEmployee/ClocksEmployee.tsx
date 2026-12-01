@@ -1,5 +1,5 @@
 "use client";
-import React, { memo } from "react";
+import React, { memo, useMemo } from "react";
 
 import { getColumns } from "./columns";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ interface DataTableProps<TData> {
 }
 
 function ClocksEmployee<TData>({ data, id }: DataTableProps<TData>) {
-  const columns = getColumns(id);
+  const columns = useMemo(() => getColumns(id), [id]);
 
   const table = useReactTable({
     data,

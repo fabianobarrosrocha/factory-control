@@ -21,6 +21,7 @@ import {
 import { WorkHour } from "@/types/work-types.types";
 
 interface AdjustmentRequestModalProps {
+  deletePeriod?: boolean;
   workHour: WorkHour | null;
   employeeId: string | undefined;
   isOpen: boolean;
@@ -29,6 +30,7 @@ interface AdjustmentRequestModalProps {
 }
 
 export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
+  deletePeriod = false,
   workHour,
   employeeId,
   isOpen,
@@ -58,7 +60,7 @@ export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
     const originalClockOut = workHour.clock_out ? moment(workHour.clock_out).format("HH:mm") : "";
 
     // Verificar se houve alguma alteracao
-    if (proposedClockIn === originalClockIn && proposedClockOut === originalClockOut) {
+    if (!deletePeriod && proposedClockIn === originalClockIn && proposedClockOut === originalClockOut) {
       setError("Nenhuma alteracao foi feita nos horarios.");
       return;
     }
@@ -85,8 +87,9 @@ export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
         work_hour_id: workHour.id,
         original_clock_in: workHour.clock_in,
         original_clock_out: workHour.clock_out || null,
-        proposed_clock_in: proposedClockInDate,
-        proposed_clock_out: proposedClockOutDate,
+        delete_period: deletePeriod,
+        proposed_clock_in: deletePeriod ? null : proposedClockInDate,
+        proposed_clock_out: deletePeriod ? null : proposedClockOutDate,
         reason: reason || null
       });
 
@@ -114,16 +117,16 @@ export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
   if (!workHour) return null;
 
   const dateFormatted = moment(workHour.clock_in).format("DD/MM/YYYY");
-  const originalClockIn = moment(workHour.clock_in).format("HH:mm");
-  const originalClockOut = workHour.clock_out ? moment(workHour.clock_out).format("HH:mm") : "-";
+  const originalClockIn = moment(workHour.clock_in).format(deletePeriod ? "HH:mm:ss" : "HH:mm");
+  const originalClockOut = workHour.clock_out ? moment(workHour.clock_out).format(deletePeriod ? "HH:mm:ss" : "HH:mm") : "-";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Solicitar Ajuste de Ponto</DialogTitle>
+          <DialogTitle>{deletePeriod ? "Solicitar exclusão do período" : "Solicitar Ajuste de Ponto"}</DialogTitle>
           <DialogDescription>
-            Ajuste os horários de entrada e/ou saída para o dia {dateFormatted}
+            {deletePeriod ? `A entrada e a saída de ${dateFormatted} serão excluídas se o gerente aprovar.` : `Ajuste os horários de entrada e/ou saída para o dia ${dateFormatted}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -139,7 +142,7 @@ export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {!deletePeriod && <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="proposed_clock_in">Nova Entrada</Label>
               <Input
@@ -158,7 +161,7 @@ export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
                 onChange={(e) => setProposedClockOut(e.target.value)}
               />
             </div>
-          </div>
+          </div>}
 
           <div className="space-y-2">
             <Label htmlFor="reason">Justificativa (opcional)</Label>
@@ -188,7 +191,7 @@ export const AdjustmentRequestModal: React.FC<AdjustmentRequestModalProps> = ({
                 Enviando...
               </>
             ) : (
-              "Enviar Solicitação"
+              deletePeriod ? "Solicitar exclusão" : "Enviar Solicitação"
             )}
           </Button>
         </DialogFooter>
