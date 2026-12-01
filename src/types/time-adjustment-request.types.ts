@@ -8,6 +8,7 @@ export enum TimeAdjustmentStatus {
 }
 
 export type TimeAdjustmentRequest = {
+  delete_period?: boolean;
   id: number;
   employee_id: number;
   employee?: Employee;

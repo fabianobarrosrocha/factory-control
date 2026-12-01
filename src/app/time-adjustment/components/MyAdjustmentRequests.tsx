@@ -96,6 +96,7 @@ export const MyAdjustmentRequests: React.FC<MyAdjustmentRequestsProps> = ({ data
       id: "type",
       header: () => <span className="whitespace-nowrap">Tipo</span>,
       cell: ({ row }) => {
+        if (row.original.delete_period) return <span>Exclusão do período</span>;
         const isNewClock = !row.original.work_hour_id;
         return isNewClock
           ? <span className="text-green-600 whitespace-nowrap">Novo ponto</span>
@@ -106,6 +107,10 @@ export const MyAdjustmentRequests: React.FC<MyAdjustmentRequestsProps> = ({ data
       id: "proposed_times",
       header: () => <span className="whitespace-nowrap">Horario Solicitado</span>,
       cell: ({ row }) => {
+        if (row.original.delete_period) {
+          const { original_clock_in, original_clock_out } = row.original;
+          return <span>{moment(original_clock_in).format("HH:mm:ss")} – {original_clock_out ? moment(original_clock_out).format("HH:mm:ss") : "Em aberto"}</span>;
+        }
         const proposedIn = row.original.proposed_clock_in
           ? moment(row.original.proposed_clock_in).format("HH:mm")
           : null;

@@ -132,6 +132,9 @@ export const AdminReviewModal: React.FC<AdminReviewModalProps> = ({
           <div className="p-3 bg-muted rounded-md space-y-3">
             <div className="text-sm font-medium">Alterações Solicitadas:</div>
 
+            {request.delete_period && (
+              <p>Excluir o período de {moment(request.original_clock_in).format("HH:mm:ss")} até {request.original_clock_out ? moment(request.original_clock_out).format("HH:mm:ss") : "saída em aberto"}.</p>
+            )}
             {proposedClockIn && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Entrada:</span>
@@ -209,7 +212,7 @@ export const AdminReviewModal: React.FC<AdminReviewModalProps> = ({
             ) : (
               <CheckCircle className="mr-2 h-4 w-4" />
             )}
-            Aprovar
+            {request.delete_period ? "Aprovar exclusão" : "Aprovar"}
           </Button>
         </DialogFooter>
       </DialogContent>

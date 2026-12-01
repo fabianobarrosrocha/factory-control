@@ -23,17 +23,17 @@ function Page() {
   const [allRequests, setAllRequests] = useState<TimeAdjustmentRequest[]>([]);
 
   const isAdmin = session?.user?.access_level === "administrator";
-  const employeeId = session?.user?.idToken;
+
 
   const fetchMyRequests = useCallback(async () => {
-    if (!employeeId) return;
+
     try {
-      const response = await axios.get(`/api/time-adjustment-requests/employee/${employeeId}`);
+      const response = await axios.get("/api/time-adjustment-requests/employee/me");
       setMyRequests(response.data);
     } catch (error) {
       console.error("Error fetching my requests:", error);
     }
-  }, [employeeId]);
+  }, []);
 
   const fetchPendingRequests = useCallback(async () => {
     try {
