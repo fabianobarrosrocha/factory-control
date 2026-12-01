@@ -8,6 +8,7 @@ import Spinner from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TimeAdjustmentRequest } from "@/types/time-adjustment-request.types";
+import { TerminalReviews } from "./components/TerminalReviews";
 import { MyAdjustmentRequests } from "./components/MyAdjustmentRequests";
 import { AdminPendingRequestsTable } from "../timedashboard/components/AdminPendingRequestsTable";
 
@@ -96,6 +97,7 @@ function Page() {
         <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
           {isAdmin ? (
             <>
+              <TerminalReviews />
               <div className="flex gap-2">
                 <Button
                   variant={activeTab === "pending" ? "default" : "outline"}

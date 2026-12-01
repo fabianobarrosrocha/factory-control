@@ -36,7 +36,8 @@ export const getColumns = (id: string | undefined): ColumnDef<EmployeeWorkHour>[
     accessorKey: "ultimoPonto",
     header: () => <div className="text-right">Saída</div>,
     cell: ({ row }) => {
-      const clockOut = moment(row.getValue("ultimoPonto")).format("HH:mm:ss");
+      const value = row.getValue<string>("ultimoPonto");
+      const clockOut = value === "Sem ponto de saída" ? value : moment(value).format("HH:mm:ss");
       return <div className="text-right font-medium">{clockOut}</div>;
     }
   },
